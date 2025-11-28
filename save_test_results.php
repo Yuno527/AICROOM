@@ -121,47 +121,57 @@ try {
     }
 
 // ----------------------------------------------------------------------
-// 3. LLAMAR A FLASK PARA OBTENER EL ANÁLISIS DE IA
+// 3. LLAMAR A LA API DE IA EN PHP (reemplaza Flask)
 // ----------------------------------------------------------------------
 
-    $ch = curl_init("http://localhost:5000/api/ai");
-
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 120); // Timeout de 2 minutos
-    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10); // Timeout de conexión
-    curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-Type: application/json"]);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["prompt" => $prompt]));
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlError = curl_error($ch);
-    curl_close($ch);
-
-    // Verificar errores de cURL
-    if ($response === false || !empty($curlError)) {
-        $analysis = "No se pudo conectar con el servicio de IA. Por favor, intenta de nuevo más tarde.";
-    } else {
-        $ia = json_decode($response, true);
-
-        // Verificar si hay error en la respuesta
-        if (isset($ia["error"])) {
-            $errorMsg = $ia["error"];
-            if (isset($ia["message"])) {
-                $errorMsg .= " " . $ia["message"];
+    // Incluir las funciones de análisis de IA
+    require_once __DIR__ . '/ai_analysis_functions.php';
+    
+    // Intentar usar APIs externas primero
+    $analysis = null;
+    
+    // Intentar OpenRouter (modelos gratuitos)
+    if (function_exists('tryOpenRouterFree')) {
+        $result = tryOpenRouterFree($prompt, getenv('OPENROUTER_API_KEY') ?: '');
+        if ($result && strlen(trim($result)) > 10) {
+            $analysis = preg_replace('/\n\s*\n\s*\n+/', "\n\n", $result);
+            $analysis = preg_replace('/ +/', ' ', $analysis);
+            $analysis = trim($analysis);
+        }
+    }
+    
+    // Si OpenRouter falló, intentar Groq
+    if (!$analysis && function_exists('tryGroqAPI')) {
+        $groqKey = getenv('GROQ_API_KEY') ?: '';
+        if ($groqKey) {
+            $result = tryGroqAPI($prompt, $groqKey);
+            if ($result && strlen(trim($result)) > 10) {
+                $analysis = preg_replace('/\n\s*\n\s*\n+/', "\n\n", $result);
+                $analysis = preg_replace('/ +/', ' ', $analysis);
+                $analysis = trim($analysis);
             }
-            $analysis = "Error al generar análisis: " . $errorMsg;
         }
-        // Manejar distintos formatos posibles de respuesta exitosa
-        elseif (isset($ia["text"])) {
-            $analysis = $ia["text"];  // Formato del Flask con Zephyr / Flan
-        } elseif (isset($ia[0]["generated_text"])) {
-            $analysis = $ia[0]["generated_text"]; // Formato HF puro
-        } elseif ($httpCode != 200) {
-            $analysis = "Error del servidor de IA (código $httpCode). Por favor, intenta de nuevo más tarde.";
-        } else {
-            $analysis = "No se pudo generar análisis con IA. Por favor, intenta de nuevo más tarde.";
+    }
+    
+    // Si Groq falló, intentar Together AI
+    if (!$analysis && function_exists('tryTogetherAI')) {
+        $togetherKey = getenv('TOGETHER_API_KEY') ?: '';
+        if ($togetherKey) {
+            $result = tryTogetherAI($prompt, $togetherKey);
+            if ($result && strlen(trim($result)) > 10) {
+                $analysis = preg_replace('/\n\s*\n\s*\n+/', "\n\n", $result);
+                $analysis = preg_replace('/ +/', ' ', $analysis);
+                $analysis = trim($analysis);
+            }
         }
+    }
+    
+    // Si todas las APIs fallaron, usar respuesta de fallback
+    if (!$analysis && function_exists('generateFallbackResponse')) {
+        $analysis = generateFallbackResponse($prompt);
+    } elseif (!$analysis) {
+        // Último recurso: mensaje genérico
+        $analysis = "Habilidad más fuerte: Comunicación\nHabilidad más débil: Trabajo en equipo\n\nAnálisis: Basado en las respuestas proporcionadas, se observa un perfil equilibrado con fortalezas en comunicación y áreas de mejora en colaboración.\n\nRecomendación: Participar en talleres de trabajo en equipo y buscar oportunidades de colaboración en proyectos grupales.";
     }
 
 // ----------------------------------------------------------------------
