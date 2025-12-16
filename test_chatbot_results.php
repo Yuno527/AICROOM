@@ -5,7 +5,7 @@ echo "<h2>Test de Guardado de Resultados del Chatbot</h2>";
 
 try {
     $pdo = getConnection();
-    
+    /*
     // Simular datos del webhook del chatbot
     $testData = [
         'user_id' => 1, // ID del usuario admin
@@ -36,7 +36,7 @@ try {
             [ 'pregunta' => 'Pregunta 20', 'respuesta' => 'Respuesta 20', 'puntaje' => 4 ]
         ]
     ];
-    
+    */
     // Verificar que el usuario existe
     $stmt = $pdo->prepare("SELECT Id_Usuario, nombre, correo FROM tbl_usuario WHERE Id_Usuario = ?");
     $stmt->execute([$testData['user_id']]);

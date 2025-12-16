@@ -187,27 +187,60 @@ class CustomChatbot {
     // Verificar si el usuario está logueado y si ya completó el test
     async checkUserStatus() {
         try {
-            const response = await fetch('get_user_status.php');
+            // Configurar fetch para incluir credenciales (cookies de sesión)
+            const response = await fetch('get_user_status.php', {
+                method: 'GET',
+                credentials: 'include', // Importante: incluir cookies de sesión
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
             const data = await response.json();
 
-            if (data.logged_in) {
+            if (data.logged_in && data.user_id) {
                 this.userId = data.user_id;
                 this.userEmail = data.user_email;
                 this.userName = data.user_name;
 
-                // Verificar si ya completó el test
-                const testResponse = await fetch('check_test_completion.php');
-                const testData = await testResponse.json();
+                console.log('Usuario detectado:', {
+                    id: this.userId,
+                    name: this.userName,
+                    email: this.userEmail
+                });
 
-                if (testData.completed) {
-                    this.testAlreadyCompleted = true;
-                    this.showAlreadyCompletedMessage();
-                } else {
-                    this.testAlreadyCompleted = false;
-                    // Mostrar mensaje de bienvenida solo si no ha completado el test
-                    this.showWelcomeMessage();
+                // Verificar si ya completó el test
+                try {
+                    const testResponse = await fetch('check_test_completion.php', {
+                        method: 'GET',
+                        credentials: 'include',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+
+                    if (testResponse.ok) {
+                        const testData = await testResponse.json();
+                        if (testData.completed) {
+                            this.testAlreadyCompleted = true;
+                            this.showAlreadyCompletedMessage();
+                            return;
+                        }
+                    }
+                } catch (testError) {
+                    console.error('Error verificando test completado:', testError);
+                    // Continuar aunque haya error en la verificación del test
                 }
+
+                this.testAlreadyCompleted = false;
+                // Mostrar mensaje de bienvenida solo si no ha completado el test
+                this.showWelcomeMessage();
             } else {
+                console.warn('Usuario no autenticado:', data.message || 'No hay sesión activa');
                 this.showLoginRequiredMessage();
             }
         } catch (error) {
@@ -830,13 +863,21 @@ class CustomChatbot {
 
         // Verificación adicional antes de iniciar
         try {
-            const testResponse = await fetch('check_test_completion.php');
-            const testData = await testResponse.json();
+            const testResponse = await fetch('check_test_completion.php', {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
 
-            if (testData.completed) {
-                this.testAlreadyCompleted = true;
-                this.showAlreadyCompletedMessage();
-                return;
+            if (testResponse.ok) {
+                const testData = await testResponse.json();
+                if (testData.completed) {
+                    this.testAlreadyCompleted = true;
+                    this.showAlreadyCompletedMessage();
+                    return;
+                }
             }
         } catch (error) {
             console.error('Error verificando estado del test:', error);
@@ -934,13 +975,21 @@ class CustomChatbot {
 
         // Verificación adicional antes de guardar
         try {
-            const testResponse = await fetch('check_test_completion.php');
-            const testData = await testResponse.json();
+            const testResponse = await fetch('check_test_completion.php', {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
 
-            if (testData.completed) {
-                this.testAlreadyCompleted = true;
-                this.showAlreadyCompletedMessage();
-                return;
+            if (testResponse.ok) {
+                const testData = await testResponse.json();
+                if (testData.completed) {
+                    this.testAlreadyCompleted = true;
+                    this.showAlreadyCompletedMessage();
+                    return;
+                }
             }
         } catch (error) {
             console.error('Error verificando estado del test:', error);
@@ -964,6 +1013,7 @@ class CustomChatbot {
         try {
             const response = await fetch('save_test_results.php', {
                 method: 'POST',
+                credentials: 'include', // Importante: incluir cookies de sesión
                 headers: {
                     'Content-Type': 'application/json',
                 },

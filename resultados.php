@@ -405,7 +405,28 @@ require_once 'user_session.php';
     <script src="nav-mobile.js"></script>
     <script src="user-menu.js"></script>
     <script src="resultados.js"></script>
-
+    <script src="contact_final.js"></script>
+    <!-- Versión local: burbuja que abre chatbot.html en un iframe -->
+    <script src="bubble_chatbot_local.js"></script>
+    <script>
+        // Verificación adicional después de cargar todos los scripts
+        window.addEventListener('load', function() {
+            setTimeout(function() {
+                console.log('=== VERIFICACIÓN FINAL DEL CHATBOT ===');
+                const btn = document.getElementById('bubble-chatbot-button');
+                if (!btn) {
+                    console.error('❌ El botón del chatbot local NO se creó');
+                } else {
+                    console.log('✅ El botón del chatbot local existe');
+                }
+            }, 1000);
+        });
+    </script>
+    <!-- Para visualizar la simulacion del chatbot, abra un servidor local con php:
+        1. Si no tiene descargado PHP (felicidades, no es un retrasado y tiene vida social), puede obtenerlo desde la pagina oficial de PHP (descargue la version estable x64 Non Thread Safe) y agreguelo al PATH de su sistema.
+        2. Inicie el servidor local ejecutando el comando: "php -S localhost:8000" en la terminal.
+        O si usted es programador/a coherente y bien de la cabeza, abra el servidor local con XAMPP y olvide todo lo anterior que se menciono.
+        :) -->
 
 </body>
 </html> 

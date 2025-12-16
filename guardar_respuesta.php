@@ -1,7 +1,7 @@
 <?php
 
 $prompt = $_POST["prompt"];
-
+/*
 // 1) Llamar al servidor Flask
 $ch = curl_init("http://localhost:5000/api/ai");
 curl_setopt($ch, CURLOPT_POST, true);
@@ -23,17 +23,18 @@ if (isset($ia["text"])) {
 } else {
     $texto_generado = "No se pudo generar análisis con IA.";
 }
-
+*/
 // 2) Guardar en la tabla correcta
-include "conexion.php";
+session_start()
+require_once "conexion.php";
 
-$stmt = $conn->prepare("
+$stmt = $pdo->prepare("
     INSERT INTO tbl_resultados (Id_historiaLFK, puntaje_total, resultado_final, fecha_registro) 
     VALUES (?, ?, ?, NOW())
 ");
 
-$stmt->bind_param("iis", $historialId, $totalScore, $texto_generado); 
-$stmt->execute();
+$stmt->execute([$historialId, $totalScore, $texto_generado]); 
+$pdo->commit();
 
 // 3) Devolver al frontend
 echo json_encode([

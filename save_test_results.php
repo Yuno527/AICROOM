@@ -8,12 +8,6 @@ require_once 'config.php';
 
 header('Content-Type: application/json');
 
-// Verificar sesión
-if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Usuario no autenticado']);
-    exit;
-}
-
 // Obtener JSON desde el frontend
 $input = json_decode(file_get_contents('php://input'), true);
 
@@ -22,7 +16,31 @@ if (!$input || !isset($input['answers']) || !isset($input['totalScore'])) {
     exit;
 }
 
-$userId      = $_SESSION['user_id'];
+// Intentar obtener userId de la sesión primero, si no está disponible usar el del JSON
+$userId = null;
+if (isset($_SESSION['user_id'])) {
+    $userId = $_SESSION['user_id'];
+} elseif (isset($input['userId']) && !empty($input['userId'])) {
+    $userId = $input['userId'];
+    // Validar que el userId existe en la base de datos
+    try {
+        $pdo = getConnection();
+        $stmt = $pdo->prepare("SELECT Id_Usuario FROM tbl_usuario WHERE Id_Usuario = ?");
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch();
+        if (!$user) {
+            echo json_encode(['success' => false, 'message' => 'Usuario no encontrado en la base de datos']);
+            exit;
+        }
+    } catch (PDOException $e) {
+        echo json_encode(['success' => false, 'message' => 'Error validando usuario: ' . $e->getMessage()]);
+        exit;
+    }
+} else {
+    echo json_encode(['success' => false, 'message' => 'Usuario no autenticado. Por favor, inicia sesión.']);
+    exit;
+}
+
 $answers     = $input['answers'];
 $totalScore  = $input['totalScore'];
 
